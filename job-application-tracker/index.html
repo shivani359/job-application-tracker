@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Application Tracker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--bd:#e2e5ea;--ac:#4f46e5;--ok:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1e2127;--tx:#e8eaed;--mut:#9aa0a8;--bd:#2f343c;--ac:#818cf8;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1e2127;--tx:#e8eaed;--mut:#9aa0a8;--bd:#2f343c;--ac:#818cf8;--ok:#4ade80;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd)}
+h1{font-size:18px;margin:0 12px 0 0}h3,h4{margin:14px 0 6px}
+button,input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button.on{border-color:var(--ac);color:var(--ac)}
+main{padding:16px;max-width:1400px;margin:auto}
+.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.add textarea{grid-column:1/-1;height:54px}
+.board{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{min-width:200px;flex:1;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.col b{display:block;margin-bottom:8px}
+.card{border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+.card:hover,.card.sel{border-color:var(--ac)}.card small{color:var(--mut);display:block}.card select{width:100%;margin-top:6px;padding:3px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-top:16px}
+.panel textarea{width:100%;height:70px}.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:1px 10px;font-size:12px}.chip.miss{color:#dc2626}
+.bar{height:20px;background:var(--ac);border-radius:4px;color:#fff;font-size:12px;padding:0 6px;line-height:20px;min-width:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.mut{color:var(--mut)}.done{text-decoration:line-through;color:var(--mut)}
+</style></head><body>
+<header><h1>Job Tracker</h1>
+<button id="t-board" onclick="go('board')">Board</button><button id="t-an" onclick="go('an')">Analytics</button><button id="t-io" onclick="go('io')">Import / Export</button></header>
+<main id="m"></main>
+<script>
+const S=["SAVED","APPLIED","OA","SCREEN","TECH","HM","OFFER","REJECT"];
+const KW=["python","java","javascript","typescript","sql","react","node","docker","kubernetes","aws","gcp","azure","git","rest","graphql","postgresql","redis","machine learning","algorithms","data structures","next.js","nestjs","fastapi","tailwind"];
+let D,sel=null,tab="board",icsOut="",csvOut="";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const e=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function mk(o){const st=o.stage&&S.includes(o.stage.toUpperCase())?o.stage.toUpperCase():"SAVED";return{id:uid(),company:o.company||"",roleTitle:o.roleTitle||"Untitled role",location:o.location||"",source:o.source||"",url:o.url||"",jdText:o.jdText||"",skills:[],stage:st,history:[{stage:st,at:o.at||Date.now()}],tasks:[],notes:[],createdAt:o.at||Date.now()}}
+function load(){try{const v=localStorage.getItem("jt1");if(v)return JSON.parse(v)}catch(x){}
+const d=864e5,n=Date.now(),a=mk({company:"Acme",roleTitle:"Backend Intern",location:"Remote",stage:"SAVED",at:n-20*d});
+[["APPLIED",18],["OA",12],["SCREEN",6]].forEach(([s,k])=>{a.stage=s;a.history.push({stage:s,at:n-k*d})});
+const b=mk({company:"Globex",roleTitle:"Data Analyst",location:"Bhopal",stage:"SAVED",at:n-9*d});b.stage="APPLIED";b.history.push({stage:"APPLIED",at:n-8*d});
+const c=mk({company:"Initech",roleTitle:"SDE Intern",stage:"SAVED",at:n-15*d});["APPLIED","REJECT"].forEach((s,i)=>{c.stage=s;c.history.push({stage:s,at:n-(14-i*3)*d})});
+return{apps:[a,b,c]}}
+function save(){try{localStorage.setItem("jt1",JSON.stringify(D))}catch(x){}}
+D=load();
+const get=id=>D.apps.find(a=>a.id===id);
+function go(t){tab=t;render()}
+function add(){const v=i=>document.getElementById(i).value.trim();
+if(!v("f-role")){alert("Enter a role title");return}
+const a=mk({company:v("f-co"),roleTitle:v("f-role"),location:v("f-loc"),source:v("f-src"),url:v("f-url"),jdText:document.getElementById("f-jd").value});
+if(a.jdText)a.skills=extract(a.jdText);D.apps.unshift(a);save();render()}
+function extract(t){t=t.toLowerCase();return KW.filter(k=>t.includes(k))}
+function setStage(id,s){const a=get(id);if(a.stage===s)return;a.stage=s;a.history.push({stage:s,at:Date.now()});save();render()}
+function pick(id){sel=sel===id?null:id;render()}
+function del(id){if(confirm("Delete this application?")){D.apps=D.apps.filter(a=>a.id!==id);sel=null;save();render()}}
+function saveJD(id){const a=get(id);a.jdText=document.getElementById("jd").value;a.skills=extract(a.jdText);save();render()}
+function addTask(id){const t=document.getElementById("tt").value.trim(),d=document.getElementById("td").value;if(!t||!d)return;get(id).tasks.push({id:uid(),title:t,dueAt:new Date(d).toISOString(),done:false});save();render()}
+function tog(id,tid){const t=get(id).tasks.find(x=>x.id===tid);t.done=!t.done;save();render()}
+function addNote(id){const t=document.getElementById("nn").value.trim();if(!t)return;get(id).notes.unshift({text:t,at:Date.now()});save();render()}
+function mkIcs(id,tid){const a=get(id),t=a.tasks.find(x=>x.id===tid),f=x=>x.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z",d=new Date(t.dueAt);
+icsOut=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//JobTracker//EN","BEGIN:VEVENT","UID:"+t.id+"@jobtracker","DTSTAMP:"+f(new Date()),"DTSTART:"+f(d),"DTEND:"+f(new Date(d.getTime()+18e5)),"SUMMARY:"+t.title+" - "+a.roleTitle,"BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY","DESCRIPTION:Reminder","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");render()}
+function match(id){const a=get(id),r=document.getElementById("rs").value.toLowerCase();if(!a.skills.length)return;
+a.have=a.skills.filter(k=>r.includes(k));a.resume=document.getElementById("rs").value;save();render()}
+function importCsv(){const L=document.getElementById("csv").value.trim().split(/\r?\n/);if(L.length<2){alert("Paste a header row plus data rows");return}
+const h=L[0].split(",").map(x=>x.trim());let n=0;
+L.slice(1).forEach(l=>{if(!l.trim())return;const c=l.split(","),o={};h.forEach((k,i)=>o[k]=(c[i]||"").trim());D.apps.push(mk(o));n++});
+save();alert("Imported "+n+" applications");render()}
+function exportCsv(){csvOut="company,roleTitle,url,stage,location,source\n"+D.apps.map(a=>[a.company,a.roleTitle,a.url,a.stage,a.location,a.source].map(x=>String(x).replace(/,/g," ")).join(",")).join("\n");render()}
+function reset(){if(confirm("Erase all data and reload sample data?")){try{localStorage.removeItem("jt1")}catch(x){}D=load();sel=null;render()}}
+function board(){
+const due=D.apps.flatMap(a=>a.tasks.filter(t=>!t.done).map(t=>({a,t}))).sort((x,y)=>x.t.dueAt.localeCompare(y.t.dueAt)).slice(0,4);
+let h=`<div class="add"><input id="f-co" placeholder="Company"><input id="f-role" placeholder="Role title *"><input id="f-loc" placeholder="Location"><input id="f-src" placeholder="Source (LinkedIn...)"><input id="f-url" placeholder="Job URL"><button class="p" onclick="add()">Add application</button><textarea id="f-jd" placeholder="Paste job description (optional, skills are extracted automatically)"></textarea></div>`;
+if(due.length)h+=`<div class="box" style="margin-bottom:14px"><b>Upcoming tasks</b>${due.map(x=>`<div>${e(x.t.title)} <span class="mut">- ${e(x.a.roleTitle)}, ${new Date(x.t.dueAt).toLocaleString()}${new Date(x.t.dueAt)<new Date()?" (overdue)":""}</span></div>`).join("")}</div>`;
+h+=`<div class="board">`+S.map(s=>{const l=D.apps.filter(a=>a.stage===s);return`<div class="col"><b>${s} (${l.length})</b>`+l.map(a=>`<div class="card ${a.id===sel?"sel":""}" onclick="pick('${a.id}')"><div>${e(a.roleTitle)}</div><small>${e(a.company)}${a.location?" - "+e(a.location):""}</small><select onclick="event.stopPropagation()" onchange="setStage('${a.id}',this.value)">${S.map(x=>`<option ${x===a.stage?"selected":""}>${x}</option>`).join("")}</select></div>`).join("")+`</div>`}).join("")+`</div>`;
+if(sel&&get(sel))h+=detail(get(sel));return h}
+function detail(a){const id=a.id;
+return`<div class="panel"><h3 style="margin-top:0">${e(a.roleTitle)} @ ${e(a.company)} <span class="chip">${a.stage}</span></h3>
+<div class="mut">${a.url?`<a href="${e(a.url)}" target="_blank" rel="noopener">${e(a.url)}</a> | `:""}${e(a.source)}</div>
+<div class="grid"><div><h4>Job description and skills</h4><textarea id="jd">${e(a.jdText)}</textarea><button onclick="saveJD('${id}')">Save and extract skills</button>
+<div class="row">${a.skills.map(k=>`<span class="chip ${a.have&&!a.have.includes(k)?"miss":""}">${e(k)}</span>`).join("")||'<span class="mut">No skills found yet</span>'}</div>
+<h4>Resume match</h4><textarea id="rs" placeholder="Paste your resume text">${e(a.resume||"")}</textarea><button onclick="match('${id}')">Compute match score</button>
+${a.have?`<p><b>${a.skills.length?Math.round(a.have.length/a.skills.length*100):0}%</b> match. <span class="mut">Red chips are missing from your resume.</span></p>`:""}</div>
+<div><h4>Tasks and reminders</h4>${a.tasks.map(t=>`<div class="row"><input type="checkbox" ${t.done?"checked":""} onchange="tog('${id}','${t.id}')"><span class="${t.done?"done":""}">${e(t.title)} <span class="mut">${new Date(t.dueAt).toLocaleString()}</span></span><button onclick="mkIcs('${id}','${t.id}')">ICS</button></div>`).join("")}
+<div class="row"><input id="tt" placeholder="Task"><input id="td" type="datetime-local"><button onclick="addTask('${id}')">Add</button></div>
+${icsOut?`<textarea readonly>${e(icsOut)}</textarea><div class="mut">Copy into a file named reminder.ics and open it in your calendar (includes a 30-minute alarm).</div>`:""}
+<h4>Notes</h4><div class="row"><input id="nn" placeholder="Note after a call..." style="flex:1"><button onclick="addNote('${id}')">Add</button></div>
+${a.notes.map(n=>`<div>${e(n.text)} <span class="mut">${new Date(n.at).toLocaleDateString()}</span></div>`).join("")}
+<h4>Stage history</h4><div class="mut">${a.history.map(x=>x.stage+" ("+new Date(x.at).toLocaleDateString()+")").join(" > ")}</div>
+<p><button onclick="del('${id}')">Delete application</button></p></div></div></div>`}
+function analytics(){
+const P=["APPLIED","OA","SCREEN","TECH","HM","OFFER"],reach=a=>{const hs=a.history.map(x=>x.stage);let m=-1;hs.forEach(s=>{const i=P.indexOf(s);if(i>m)m=i});return{m,rej:hs.includes("REJECT")}};
+const R=D.apps.map(reach),applied=R.filter(r=>r.m>=0||r.rej&&0).length,total=applied||1;
+const resp=R.filter(r=>r.m>=1||(r.rej&&r.m>=0)).length;
+const f=P.map((s,i)=>({s,n:R.filter(r=>r.m>=i).length}));
+const wk={},now=Date.now(),W=6048e5;D.apps.forEach(a=>{const k=Math.floor((now-a.createdAt)/W);if(k<8)wk[k]=(wk[k]||0)+1});
+const mx=Math.max(1,...Object.values(wk));
+return`<div class="grid"><div class="box"><h4 style="margin-top:0">Funnel (stages ever reached)</h4>${f.map(x=>`<div class="row" style="align-items:center"><span style="width:70px">${x.s}</span><div class="bar" style="width:${Math.max(8,x.n/total*100)}%">${x.n}</div></div>`).join("")}
+<p class="mut">Built from stage history, so an application that reached Screen and was later rejected still counts at Screen.</p></div>
+<div class="box"><h4 style="margin-top:0">Key numbers</h4><p>Total tracked: <b>${D.apps.length}</b><br>Applied: <b>${applied}</b><br>Response rate: <b>${applied?Math.round(resp/applied*100):0}%</b> <span class="mut">(reached OA or later, or rejected after applying)</span><br>Offer rate: <b>${applied?Math.round(f[5].n/applied*100):0}%</b></p>
+<h4>Applications per week (last 8)</h4>${[7,6,5,4,3,2,1,0].map(k=>`<div class="row" style="align-items:center"><span style="width:70px" class="mut">${k?k+"w ago":"this week"}</span><div class="bar" style="width:${Math.max(4,(wk[k]||0)/mx*100)}%">${wk[k]||0}</div></div>`).join("")}</div></div>`}
+function io(){return`<div class="grid"><div class="box"><h4 style="margin-top:0">Import CSV</h4><p class="mut">Header: company,roleTitle,url,stage,location,source</p><textarea id="csv" style="width:100%;height:120px" placeholder="company,roleTitle,url,stage,location,source&#10;Acme,Backend Intern,,APPLIED,Remote,LinkedIn"></textarea><br><button class="p" onclick="importCsv()">Import</button></div>
+<div class="box"><h4 style="margin-top:0">Export CSV</h4><button onclick="exportCsv()">Generate</button>${csvOut?`<textarea readonly style="width:100%;height:140px;margin-top:8px">${e(csvOut)}</textarea>`:""}
+<h4>Data</h4><p class="mut">Everything is stored in this browser only.</p><button onclick="reset()">Reset to sample data</button></div></div>`}
+function render(){
+const keep=["f-co","f-role","f-loc","f-src","f-url","f-jd"].map(i=>{const x=document.getElementById(i);return x?x.value:""});
+document.getElementById("m").innerHTML=tab==="board"?board():tab==="an"?analytics():io();
+if(tab==="board")["f-co","f-role","f-loc","f-src","f-url","f-jd"].forEach((i,k)=>{const x=document.getElementById(i);if(x)x.value=keep[k]});
+["board","an","io"].forEach(t=>document.getElementById("t-"+t).className=t===tab?"on":"")}
+render();
+</script></body></html>
